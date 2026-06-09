@@ -108,6 +108,7 @@ def _enforce_embedder_identity(collection, palace_path, collection_name, *, crea
     try:
         effective = collection.effective_embedder_identity()
     except Exception:
+        logger.debug("embedder-identity: effective_embedder_identity() failed", exc_info=True)
         effective = None
     if effective is not None and getattr(effective, "model_name", ""):
         current = effective
@@ -115,6 +116,7 @@ def _enforce_embedder_identity(collection, palace_path, collection_name, *, crea
         try:
             model_name = current_model_name()
         except Exception:
+            logger.debug("embedder-identity: current_model_name() failed", exc_info=True)
             return
         if not model_name:
             return  # nameless embedder — cannot enforce identity
@@ -135,12 +137,14 @@ def _enforce_embedder_identity(collection, palace_path, collection_name, *, crea
     except (EmbedderIdentityMismatchError, DimensionMismatchError):
         raise  # deliberate, user-facing — the whole point of the contract
     except Exception:
+        logger.debug("embedder-identity: check_embedder_identity() failed", exc_info=True)
         return
 
     if state == "unknown" and stored is None:
         try:
             count = collection.count()
         except Exception:
+            logger.debug("embedder-identity: collection.count() failed", exc_info=True)
             count = None
         if count == 0:
             if create:
@@ -285,6 +289,7 @@ def _config_backend_value(palace_path: str) -> Optional[str]:
         value = cfg._file_config.get("backend")
         return str(value).strip().lower() if value else None
     except Exception:
+        logger.debug("_config_backend_value: config read failed", exc_info=True)
         return None
 
 
@@ -1001,7 +1006,7 @@ def mine_palace_lock(palace_path: str):
 
                     fcntl.flock(lf, fcntl.LOCK_UN)
             except Exception:
-                pass
+                logger.debug("mine_palace_lock: lock release failed", exc_info=True)
         lf.close()
 
 
@@ -1088,6 +1093,7 @@ def file_already_mined(
             offset += len(ids)
         return False
     except Exception:
+        logger.debug("file_already_mined: check failed for %s", source_file, exc_info=True)
         return False
 
 

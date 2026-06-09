@@ -181,6 +181,7 @@ class GitignoreMatcher:
         try:
             lines = gitignore_path.read_text(encoding="utf-8", errors="replace").splitlines()
         except Exception:
+            logger.debug("GitignoreMatcher: failed to read %s", gitignore_path, exc_info=True)
             return None
 
         rules = []
@@ -622,6 +623,7 @@ def _refresh_known_entities_cache() -> None:
                 elif isinstance(cat, dict):
                     names.update(str(k) for k in cat.keys() if k)
     except Exception:
+        logger.debug("_load_known_entity_names: entity registry parse failed", exc_info=True)
         names = set()
         raw = {}
 

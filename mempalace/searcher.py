@@ -175,6 +175,7 @@ def _metric_for_collection(col) -> str:
     try:
         metric = getattr(col, "distance_metric", "cosine")
     except Exception:
+        logger.debug("_metric_for_collection: attribute access failed", exc_info=True)
         return "cosine"
     metric = str(metric or "cosine").lower()
     return metric if metric in ("cosine", "l2", "ip") else "cosine"
@@ -285,6 +286,7 @@ def _expand_with_neighbors(drawers_col, matched_doc: str, matched_meta: dict, ra
             include=["documents", "metadatas"],
         )
     except Exception:
+        logger.debug("_expand_context_window: neighbor fetch failed for %s", src, exc_info=True)
         return {"text": matched_doc, "drawer_index": chunk_idx, "total_drawers": None}
 
     indexed_docs = []
@@ -332,6 +334,7 @@ def _warn_if_legacy_metric(col) -> None:
     try:
         meta = getattr(col, "metadata", None)
     except Exception:
+        logger.debug("_warn_if_legacy_metric: metadata access failed", exc_info=True)
         return
     if not isinstance(meta, dict):
         return

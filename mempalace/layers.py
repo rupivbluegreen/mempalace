@@ -16,6 +16,7 @@ Reads directly from ChromaDB (mempalace_drawers)
 and ~/.mempalace/identity.txt.
 """
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -29,6 +30,8 @@ from .searcher import (
     _metric_for_collection,
     build_where_filter,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +102,7 @@ class Layer1:
         try:
             col = _get_collection(self.palace_path, create=False)
         except Exception:
+            logger.debug("L1 generate: palace collection unavailable", exc_info=True)
             return "## L1 — No palace found. Run: mempalace mine <dir>"
 
         # Fetch all drawers in batches to avoid SQLite variable limit (~999)
@@ -112,6 +116,7 @@ class Layer1:
             try:
                 batch = col.get(**kwargs)
             except Exception:
+                logger.debug("L1 generate: batch fetch failed at offset=%d", offset, exc_info=True)
                 break
             batch_docs = batch.get("documents", [])
             batch_metas = batch.get("metadatas", [])
@@ -205,6 +210,7 @@ class Layer2:
         try:
             col = _get_collection(self.palace_path, create=False)
         except Exception:
+            logger.debug("L2 retrieve: palace collection unavailable", exc_info=True)
             return "No palace found."
 
         where = build_where_filter(wing, room)
@@ -264,6 +270,7 @@ class Layer3:
         try:
             col = _get_collection(self.palace_path, create=False)
         except Exception:
+            logger.debug("L3 search: palace collection unavailable", exc_info=True)
             return "No palace found."
 
         where = build_where_filter(wing, room)
@@ -279,6 +286,7 @@ class Layer3:
         try:
             results = col.query(**kwargs)
         except Exception as e:
+            logger.debug("L3 search: query failed", exc_info=True)
             return f"Search error: {e}"
 
         docs = _first_or_empty(results, "documents")
@@ -316,6 +324,7 @@ class Layer3:
         try:
             col = _get_collection(self.palace_path, create=False)
         except Exception:
+            logger.debug("L3 search_raw: palace collection unavailable", exc_info=True)
             return []
 
         where = build_where_filter(wing, room)
@@ -331,6 +340,7 @@ class Layer3:
         try:
             results = col.query(**kwargs)
         except Exception:
+            logger.debug("L3 search_raw: query failed", exc_info=True)
             return []
 
         metric = _metric_for_collection(col)
@@ -440,6 +450,7 @@ class MemoryStack:
             count = col.count()
             result["total_drawers"] = count
         except Exception:
+            logger.debug("status: drawer count unavailable", exc_info=True)
             result["total_drawers"] = 0
 
         return result

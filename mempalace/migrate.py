@@ -19,6 +19,7 @@ Usage:
 """
 
 import errno
+import logging
 import os
 import shutil
 import sqlite3
@@ -27,6 +28,8 @@ import uuid
 from collections import defaultdict
 from contextlib import closing
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 
 def _restore_stale_palace(palace_path: str, stale_path: str) -> None:
@@ -208,6 +211,7 @@ def collection_write_roundtrip_works(col) -> bool:
 
         return True
     except Exception:
+        logger.debug("_compat_check: compatibility test failed", exc_info=True)
         return False
 
 
@@ -451,6 +455,7 @@ def _plan_topics_by_wing_renames():
 
         reg = _load_known_entities_raw()
     except Exception:
+        logger.debug("_plan_topics_by_wing_renames: entity registry load failed", exc_info=True)
         return {}
     tbw = reg.get("topics_by_wing")
     if not isinstance(tbw, dict):
@@ -474,6 +479,7 @@ def _apply_topics_by_wing_renames(renames):
     try:
         reg = _load_known_entities_raw()
     except Exception:
+        logger.debug("_apply_topics_by_wing_renames: entity registry load failed", exc_info=True)
         return
     tbw = reg.get("topics_by_wing")
     if not isinstance(tbw, dict):
@@ -530,6 +536,7 @@ def migrate_wing_names(palace_path: str, dry_run: bool = False, confirm: bool = 
         closets = get_closets_collection(palace_path, create=False)
         c_summary, c_updates = plan_wing_renames(_iter_collection_items(closets))
     except Exception:
+        logger.debug("normalize_wing_names: closet collection unavailable", exc_info=True)
         closets = None
 
     topic_renames = _plan_topics_by_wing_renames()

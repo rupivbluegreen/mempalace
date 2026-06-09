@@ -365,7 +365,7 @@ def _force_chroma_cache_reset() -> None:
         backend = get_backend_for_palace(_config.palace_path)
         backend.close_palace(PalaceRef(id=_config.palace_path, local_path=_config.palace_path))
     except Exception:
-        pass
+        logger.debug("_reset_collection_cache: backend close_palace failed", exc_info=True)
 
 
 # ── Vector-search disabled flag (#1222) ──────────────────────────────────
@@ -820,7 +820,9 @@ def _collection_error_or_no_palace():
     try:
         result["backend"] = _selected_backend_name()
     except Exception:
-        pass
+        logger.debug(
+            "_collection_error_or_no_palace: backend name resolution failed", exc_info=True
+        )
     return result
 
 
@@ -2231,7 +2233,7 @@ def tool_reconnect():
             try:
                 kg.close()
             except Exception:
-                pass
+                logger.debug("tool_reconnect: KnowledgeGraph close failed", exc_info=True)
         _kg_by_path.clear()
     try:
         col = _get_collection()
@@ -3202,7 +3204,7 @@ def main():
         except KeyboardInterrupt:
             break
         except Exception as e:
-            logger.error(f"Server error: {e}")
+            logger.error("Server error: %s", e, exc_info=True)
 
 
 if __name__ == "__main__":

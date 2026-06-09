@@ -20,9 +20,12 @@ Usage:
     # → "already know the question before"  (best effort)
 """
 
+import logging
 import re
 from pathlib import Path
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 # Lazy-load autocorrect — not everyone has it installed
 _speller = None
@@ -125,6 +128,7 @@ def _load_known_names() -> set:
                 names.add(alias.lower())
         return names
     except Exception:
+        logger.debug("_load_known_names: entity registry load failed", exc_info=True)
         return set()
 
 
