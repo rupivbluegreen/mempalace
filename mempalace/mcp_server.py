@@ -57,6 +57,7 @@ from typing import Optional  # noqa: E402
 from .config import (  # noqa: E402
     MempalaceConfig,
     sanitize_kg_value,
+    sanitize_metadata_string,
     sanitize_name,
     sanitize_content,
     sanitize_iso_temporal,
@@ -1391,8 +1392,8 @@ def tool_add_drawer(
         room = sanitize_name(room, "room")
         content = sanitize_content(content)
         if source_file:
-            source_file = strip_lone_surrogates(source_file)
-        added_by = strip_lone_surrogates(added_by)
+            source_file = sanitize_metadata_string(source_file, "source_file")
+        added_by = sanitize_metadata_string(added_by, "added_by")
     except ValueError as e:
         return {"success": False, "error": str(e)}
 
@@ -1780,6 +1781,12 @@ def tool_kg_add(
         object = sanitize_kg_value(object, "object")
         valid_from = sanitize_iso_temporal(valid_from, "valid_from")
         valid_to = sanitize_iso_temporal(valid_to, "valid_to")
+        if source_closet:
+            source_closet = sanitize_metadata_string(source_closet, "source_closet")
+        if source_file:
+            source_file = sanitize_metadata_string(source_file, "source_file")
+        if source_drawer_id:
+            source_drawer_id = sanitize_metadata_string(source_drawer_id, "source_drawer_id")
     except ValueError as e:
         return {"success": False, "error": str(e)}
 

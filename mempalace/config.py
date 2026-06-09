@@ -183,6 +183,33 @@ def sanitize_iso_date(value, field_name: str = "date"):
     return sanitize_iso_temporal(value, field_name)
 
 
+MAX_METADATA_LENGTH = 1024
+
+
+def sanitize_metadata_string(
+    value: str, field_name: str = "metadata", max_length: int = MAX_METADATA_LENGTH
+) -> str:
+    """Validate an optional metadata string (source_file, source_closet, etc.).
+
+    Rejects null bytes and over-length strings, strips lone surrogates.
+    More permissive than ``sanitize_name`` (allows slashes, dots, etc.)
+    but enforces a bounded length so callers cannot stuff unbounded data
+    into metadata fields that travel through WAL logs and KG query results.
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a string")
+
+    value = value.strip()
+
+    if len(value) > max_length:
+        raise ValueError(f"{field_name} exceeds maximum length of {max_length} characters")
+
+    if "\x00" in value:
+        raise ValueError(f"{field_name} contains null bytes")
+
+    return strip_lone_surrogates(value)
+
+
 def sanitize_content(value: str, max_length: int = 100_000) -> str:
     """Validate drawer/diary content length."""
     if not isinstance(value, str) or not value.strip():
