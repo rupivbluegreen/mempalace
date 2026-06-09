@@ -30,6 +30,7 @@ Usage (from CLI):
 """
 
 import argparse
+import logging
 import os
 import shutil
 import sqlite3
@@ -43,6 +44,8 @@ from typing import Callable, Iterator, Optional
 from chromadb.errors import NotFoundError as ChromaNotFoundError
 
 from .backends.chroma import ChromaBackend, hnsw_capacity_status
+
+logger = logging.getLogger(__name__)
 
 
 COLLECTION_NAME = "mempalace_drawers"
@@ -70,6 +73,7 @@ def _drawers_collection_name() -> str:
 
         return MempalaceConfig().collection_name or COLLECTION_NAME
     except Exception:
+        logger.debug("_drawers_collection_name: config read failed, using default", exc_info=True)
         return COLLECTION_NAME
 
 
@@ -97,6 +101,7 @@ def _get_palace_path():
 
         return MempalaceConfig().palace_path
     except Exception:
+        logger.debug("_get_palace_path: config read failed, using default", exc_info=True)
         default = os.path.join(os.path.expanduser("~"), ".mempalace", "palace")
         return default
 
@@ -110,6 +115,9 @@ def _paginate_ids(col, where=None):
         try:
             r = col.get(where=where, include=[], limit=page, offset=offset)
         except Exception:
+            logger.debug(
+                "_paginate_ids: offset-based fetch failed at offset=%d", offset, exc_info=True
+            )
             try:
                 r = col.get(where=where, include=[], limit=page)
                 new_ids = [i for i in r["ids"] if i not in set(ids)]
@@ -119,6 +127,7 @@ def _paginate_ids(col, where=None):
                 offset += len(new_ids)
                 continue
             except Exception:
+                logger.debug("_paginate_ids: fallback fetch also failed", exc_info=True)
                 break
         n = len(r["ids"]) if r["ids"] else 0
         if n == 0:
@@ -234,13 +243,13 @@ def _rebuild_collection_via_temp(
         try:
             _delete_collection_if_exists(backend, palace_path, temp_name)
         except Exception:
-            pass
+            logger.debug("rebuild_collection: temp cleanup failed after success", exc_info=True)
         return rebuilt
     except Exception as exc:
         try:
             _delete_collection_if_exists(backend, palace_path, temp_name)
         except Exception:
-            pass
+            logger.debug("rebuild_collection: temp cleanup failed after error", exc_info=True)
         raise RebuildCollectionError(str(exc), live_replaced=live_replaced) from exc
 
 
@@ -290,6 +299,9 @@ def scan_palace(palace_path=None, only_wing=None, collection_name: Optional[str]
                 if mid not in good_set:
                     bad_set.add(mid)
         except Exception:
+            logger.debug(
+                "scan_corrupt_ids: batch get failed for chunk at index=%d", i, exc_info=True
+            )
             for sid in chunk:
                 try:
                     r = col.get(ids=[sid], include=["documents"])
@@ -298,6 +310,9 @@ def scan_palace(palace_path=None, only_wing=None, collection_name: Optional[str]
                     else:
                         bad_set.add(sid)
                 except Exception:
+                    logger.debug(
+                        "scan_corrupt_ids: single get failed for id=%s", sid, exc_info=True
+                    )
                     bad_set.add(sid)
 
         if (i // batch) % 50 == 0:
@@ -354,11 +369,17 @@ def prune_corrupt(palace_path=None, confirm=False, collection_name: Optional[str
             col.delete(ids=chunk)
             deleted += len(chunk)
         except Exception:
+            logger.debug(
+                "prune_corrupt_ids: batch delete failed for chunk at index=%d", i, exc_info=True
+            )
             for sid in chunk:
                 try:
                     col.delete(ids=[sid])
                     deleted += 1
                 except Exception:
+                    logger.debug(
+                        "prune_corrupt_ids: single delete failed for id=%s", sid, exc_info=True
+                    )
                     failed += 1
         if (i // batch) % 20 == 0:
             print(f"    deleted {deleted}/{len(bad_ids)}  (failed: {failed})")
@@ -589,6 +610,7 @@ def maybe_repair_poisoned_max_seq_id_before_rebuild(
     try:
         poisoned = _detect_poisoned_max_seq_ids(db_path)
     except Exception:
+        logger.debug("_try_max_seq_id_repair: poisoned-row detection failed", exc_info=True)
         return None
 
     if not poisoned:
@@ -1319,13 +1341,13 @@ def _close_chroma_handles(palace_path: str, backend: "ChromaBackend | None" = No
         closer = backend if backend is not None else ChromaBackend()
         closer.close_palace(palace_path)
     except Exception:
-        pass
+        logger.debug("_close_chroma_handles: close_palace failed", exc_info=True)
     try:
         from chromadb.api.client import SharedSystemClient
 
         SharedSystemClient.clear_system_cache()
     except Exception:
-        pass
+        logger.debug("_close_chroma_handles: clear_system_cache failed", exc_info=True)
     gc.collect()
 
 

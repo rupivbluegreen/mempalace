@@ -16,9 +16,12 @@ Usage:
     or: mempalace init
 """
 
+import logging
 from pathlib import Path
 from mempalace.entity_registry import EntityRegistry
 from mempalace.entity_detector import detect_entities, scan_for_detection
+
+logger = logging.getLogger(__name__)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -261,6 +264,7 @@ def _auto_detect(directory: str, known_people: list) -> list:
         ]
         return new_people
     except Exception:
+        logger.debug("_auto_detect: entity detection failed for %s", directory, exc_info=True)
         return []
 
 
